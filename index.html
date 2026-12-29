@@ -127,12 +127,12 @@
     <!-- РЕКЛАМНЫЙ БЛОК / ЗАГЛУШКА ДЛЯ РЕКЛАМОДАТЕЛЕЙ -->
     <div class="ad-box" id="ad-container">
       <span class="ad-label" id="ad-label">Сотрудничество</span>
-      <a href="#" id="ad-link-img" target="_blank" rel="noopener">
+      <a href="#" id="ad-link-img">
         <img src="" alt="" class="ad-img" id="ad-img">
       </a>
       <div class="ad-title" id="ad-title"></div>
       <p class="ad-text" id="ad-text"></p>
-      <a href="#" id="ad-link-btn" class="ad-btn" target="_blank" rel="noopener">Разместить рекламу</a>
+      <a href="#" id="ad-link-btn" class="ad-btn">Разместить рекламу</a>
     </div>
 
     <!-- КНОПКИ ПЕРЕХОДА В TELEGRAM -->
@@ -149,26 +149,30 @@
   <script>
     // ================= НАСТРОЙКИ =================
     const CONFIG = {
-      inviteUrl: "https://t.me/+tE6_fTxKkNNhNzMy",
+      inviteHash: "tE6_fTxKkNNhNzMy",
       privateChatId: "3722007756",
-      contactUrl: "https://t.me/HBrxQbPK",
+      contactUser: "HBrxQbPK",
       ad: {
         label: "Сотрудничество",
-        imageUrl: "", // Когда появится баннер, загрузите картинку в репозиторий и впишите сюда имя файла (например: "banner.jpg")
+        imageUrl: "", // Когда появится баннер, загрузите картинку в репозиторий и впишите имя файла (например: "banner.jpg")
         title: "Место для вашего проекта",
         text: "Аудитория: 300–400 живых читателей фантастики и аудиокниг в сутки. Формат: баннер (картинка + текст + ссылка) на 24 часа, неделю или месяц.",
         buttonText: "Разместить рекламу",
-        targetUrl: "https://t.me/HBrxQbPK "
+        customUrl: "" // Если рекламодатель даст внешнюю ссылку или канал, впишите сюда (иначе ведет в вашу личку)
       }
     };
     // =============================================
+
+    const joinUrl = "tg://join?invite=" + CONFIG.inviteHash;
+    const contactUrl = "tg://resolve?domain=" + CONFIG.contactUser;
+    const adTargetUrl = CONFIG.ad.customUrl ? CONFIG.ad.customUrl : contactUrl;
 
     document.getElementById("ad-label").textContent = CONFIG.ad.label;
     document.getElementById("ad-title").textContent = CONFIG.ad.title;
     document.getElementById("ad-text").textContent = CONFIG.ad.text;
     document.getElementById("ad-link-btn").textContent = CONFIG.ad.buttonText;
-    document.getElementById("ad-link-btn").href = CONFIG.ad.targetUrl;
-    document.getElementById("ad-link-img").href = CONFIG.ad.targetUrl;
+    document.getElementById("ad-link-btn").href = adTargetUrl;
+    document.getElementById("ad-link-img").href = adTargetUrl;
 
     const imgEl = document.getElementById("ad-img");
     if (CONFIG.ad.imageUrl) {
@@ -177,17 +181,17 @@
       imgEl.style.display = "none";
     }
 
-    document.getElementById("btn-join").href = CONFIG.inviteUrl;
-    document.getElementById("contact-link").href = CONFIG.contactUrl;
+    document.getElementById("btn-join").href = joinUrl;
+    document.getElementById("contact-link").href = contactUrl;
 
     const params = new URLSearchParams(window.location.search);
     const postId = params.get("p");
 
     const listenBtn = document.getElementById("btn-listen");
     if (postId) {
-      listenBtn.href = "https://t.me" + "/c/" + CONFIG.privateChatId + "/" + postId;
+      listenBtn.href = "tg://privatepost?channel=" + CONFIG.privateChatId + "&post=" + postId;
     } else {
-      listenBtn.href = CONFIG.inviteUrl;
+      listenBtn.href = joinUrl;
     }
   </script>
 </body>
