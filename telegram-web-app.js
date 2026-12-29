@@ -1,25 +1,63 @@
-
 // WebView
 (function () {
   var eventHandlers = {};
-
   var locationHash = '';
-  try {
-    locationHash = location.hash.toString();
-  } catch (e) {}
+  try { locationHash = location.hash.toString(); } catch (e) {}
+
+  function urlSafeDecode(urlencoded) {
+    try {
+      return decodeURIComponent(urlencoded.replace(/\+/g, '%20'));
+    } catch (e) {
+      return urlencoded;
+    }
+  }
+
+  function urlParseQueryString(queryString) {
+    var params = {};
+    if (!queryString || !queryString.length) return params;
+    var pairs = queryString.split('&');
+    for (var i = 0; i < pairs.length; i++) {
+      var param = pairs[i].split('=');
+      params[urlSafeDecode(param[0])] = param[1] == null ? null : urlSafeDecode(param[1]);
+    }
+    return params;
+  }
+
+  function urlParseHashParams(hash) {
+    hash = hash.replace(/^#/, '');
+    var params = {};
+    if (!hash.length) return params;
+    var qIndex = hash.indexOf('?');
+    if (qIndex >= 0) {
+      params._path = urlSafeDecode(hash.substr(0, qIndex));
+      hash = hash.substr(qIndex + 1);
+    } else if (hash.indexOf('=') < 0) {
+      params._path = urlSafeDecode(hash);
+      return params;
+    }
+    var query = urlParseQueryString(hash);
+    for (var k in query) params[k] = query[k];
+    return params;
+  }
+
+  function sessionStorageSet(key, value) {
+    try { window.sessionStorage.setItem('__telegram__' + key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  function sessionStorageGet(key) {
+    try { return JSON.parse(window.sessionStorage.getItem('__telegram__' + key)); } catch (e) { return null; }
+  }
 
   var initParams = urlParseHashParams(locationHash);
   var storedParams = sessionStorageGet('initParams');
   if (storedParams) {
     for (var key in storedParams) {
-      if (typeof initParams[key] === 'undefined') {
-        initParams[key] = storedParams[key];
-      }
+      if (typeof initParams[key] === 'undefined') initParams[key] = storedParams[key];
     }
   }
   sessionStorageSet('initParams', initParams);
 
-  var isIframe = false, iFrameStyle;
+  var isIframe = false;
   try {
     isIframe = (window.parent != null && window != window.parent);
     if (isIframe) {
@@ -27,207 +65,62 @@
         if (event.source !== window.parent) return;
         try {
           var dataParsed = JSON.parse(event.data);
-        } catch (e) {
-          return;
-        }
-        if (!dataParsed || !dataParsed.eventType) {
-          return;
-        }
-        if (dataParsed.eventType == 'set_custom_style') {
-          if (event.origin === 'https://telegram.org') {
-            iFrameStyle.innerHTML = dataParsed.eventData;
+          if (dataParsed && dataParsed.eventType) {
+            receiveEvent(dataParsed.eventType, dataParsed.eventData);
           }
-        } else if (dataParsed.eventType == 'reload_iframe') {
-          try {
-            window.parent.postMessage(JSON.stringify({eventType: 'iframe_will_reload'}), '*');
-          } catch (e) {}
-          location.reload();
-        } else {
-          receiveEvent(dataParsed.eventType, dataParsed.eventData);
-        }
+        } catch (e) {}
       });
-      iFrameStyle = document.createElement('style');
-      document.head.appendChild(iFrameStyle);
-      try {
-        window.parent.postMessage(JSON.stringify({eventType: 'iframe_ready', eventData: {reload_supported: true}}), '*');
-      } catch (e) {}
+      window.parent.postMessage(JSON.stringify({eventType: 'iframe_ready', eventData: {reload_supported: true}}), '*');
     }
   } catch (e) {}
 
-  function urlSafeDecode(urlencoded) {
-    try {
-      urlencoded = urlencoded.replace(/\+/g, '%20');
-      return decodeURIComponent(urlencoded);
-    } catch (e) {
-      return urlencoded;
-    }
-  }
-
-  function urlParseHashParams(locationHash) {
-    locationHash = locationHash.replace(/^#/, '');
-    var params = {};
-    if (!locationHash.length) {
-      return params;
-    }
-    if (locationHash.indexOf('=') < 0 && locationHash.indexOf('?') < 0) {
-      params._path = urlSafeDecode(locationHash);
-      return params;
-    }
-    var qIndex = locationHash.indexOf('?');
-    if (qIndex >= 0) {
-      var pathParam = locationHash.substr(0, qIndex);
-      params._path = urlSafeDecode(pathParam);
-      locationHash = locationHash.substr(qIndex + 1);
-    }
-    var query_params = urlParseQueryString(locationHash);
-    for (var k in query_params) {
-      params[k] = query_params[k];
-    }
-    return params;
-  }
-
-  function urlParseQueryString(queryString) {
-    var params = {};
-    if (!queryString.length) {
-      return params;
-    }
-    var queryStringParams = queryString.split('&');
-    var i, param, paramName, paramValue;
-    for (i = 0; i < queryStringParams.length; i++) {
-      param = queryStringParams[i].split('=');
-      paramName = urlSafeDecode(param[0]);
-      paramValue = param[1] == null ? null : urlSafeDecode(param[1]);
-      params[paramName] = paramValue;
-    }
-    return params;
-  }
-
-  function urlAppendHashParams(url, addHash) {
-    var ind = url.indexOf('#');
-    if (ind < 0) {
-      return url + '#' + addHash;
-    }
-    var curHash = url.substr(ind + 1);
-    if (curHash.indexOf('=') >= 0 || curHash.indexOf('?') >= 0) {
-      return url + '&' + addHash;
-    }
-    if (curHash.length > 0) {
-      return url + '?' + addHash;
-    }
-    return url + addHash;
-  }
-
   function postEvent(eventType, callback, eventData) {
-    if (!callback) {
-      callback = function () {};
-    }
-    if (eventData === undefined) {
-      eventData = '';
-    }
-    console.log('[Telegram.WebView] > postEvent', eventType, eventData);
-
+    if (!callback) callback = function () {};
+    if (eventData === undefined) eventData = '';
     if (window.TelegramWebviewProxy !== undefined) {
       TelegramWebviewProxy.postEvent(eventType, JSON.stringify(eventData));
       callback();
-    }
-    else if (window.external && 'notify' in window.external) {
+    } else if (window.external && 'notify' in window.external) {
       window.external.notify(JSON.stringify({eventType: eventType, eventData: eventData}));
       callback();
-    }
-    else if (isIframe) {
+    } else if (isIframe) {
       try {
-        var trustedTarget = '*';
-        window.parent.postMessage(JSON.stringify({eventType: eventType, eventData: eventData}), trustedTarget);
+        window.parent.postMessage(JSON.stringify({eventType: eventType, eventData: eventData}), '*');
         callback();
-      } catch (e) {
-        callback(e);
-      }
-    }
-    else {
+      } catch (e) { callback(e); }
+    } else {
       callback({notAvailable: true});
     }
-  };
-
-  function receiveEvent(eventType, eventData) {
-    console.log('[Telegram.WebView] < receiveEvent', eventType, eventData);
-    callEventCallbacks(eventType, function(callback) {
-      callback(eventType, eventData);
-    });
   }
 
-  function callEventCallbacks(eventType, func) {
-    var curEventHandlers = eventHandlers[eventType];
-    if (curEventHandlers === undefined || !curEventHandlers.length) {
-      return;
-    }
-    for (var i = 0; i < curEventHandlers.length; i++) {
-      try {
-        func(curEventHandlers[i]);
-      } catch (e) {}
+  function receiveEvent(eventType, eventData) {
+    var handlers = eventHandlers[eventType];
+    if (!handlers) return;
+    for (var i = 0; i < handlers.length; i++) {
+      try { handlers[i](eventType, eventData); } catch (e) {}
     }
   }
 
   function onEvent(eventType, callback) {
-    if (eventHandlers[eventType] === undefined) {
-      eventHandlers[eventType] = [];
-    }
-    var index = eventHandlers[eventType].indexOf(callback);
-    if (index === -1) {
-      eventHandlers[eventType].push(callback);
-    }
-  };
-
-  function offEvent(eventType, callback) {
-    if (eventHandlers[eventType] === undefined) {
-      return;
-    }
-    var index = eventHandlers[eventType].indexOf(callback);
-    if (index === -1) {
-      return;
-    }
-    eventHandlers[eventType].splice(index, 1);
-  };
-
-  function sessionStorageSet(key, value) {
-    try {
-      window.sessionStorage.setItem('__telegram__' + key, JSON.stringify(value));
-      return true;
-    } catch(e) {}
-    return false;
-  }
-  function sessionStorageGet(key) {
-    try {
-      return JSON.parse(window.sessionStorage.getItem('__telegram__' + key));
-    } catch(e) {}
-    return null;
+    if (!eventHandlers[eventType]) eventHandlers[eventType] = [];
+    if (eventHandlers[eventType].indexOf(callback) === -1) eventHandlers[eventType].push(callback);
   }
 
-  if (!window.Telegram) {
-    window.Telegram = {};
-  }
+  if (!window.Telegram) window.Telegram = {};
   window.Telegram.WebView = {
     initParams: initParams,
     isIframe: isIframe,
     onEvent: onEvent,
-    offEvent: offEvent,
     postEvent: postEvent,
-    receiveEvent: receiveEvent,
-    callEventCallbacks: callEventCallbacks
+    receiveEvent: receiveEvent
   };
-
   window.Telegram.Utils = {
-    urlSafeDecode: urlSafeDecode,
     urlParseQueryString: urlParseQueryString,
-    urlParseHashParams: urlParseHashParams,
-    urlAppendHashParams: urlAppendHashParams,
     sessionStorageSet: sessionStorageSet,
     sessionStorageGet: sessionStorageGet
   };
-
   window.TelegramGameProxy_receiveEvent = receiveEvent;
-  window.TelegramGameProxy = {
-    receiveEvent: receiveEvent
-  };
+  window.TelegramGameProxy = { receiveEvent: receiveEvent };
 })();
 
 // WebApp
@@ -237,17 +130,10 @@
   var initParams = WebView.initParams;
   var isIframe = WebView.isIframe;
 
-  var WebApp = {};
-  var webAppInitData = '', webAppInitDataUnsafe = {};
-  var themeParams = {}, colorScheme = 'light';
-  var webAppVersion = '6.0';
-  var webAppPlatform = 'unknown';
-  var webAppIsActive = true;
-  var webAppIsFullscreen = false;
-  var webAppIsOrientationLocked = false;
-  var webAppBackgroundColor = 'bg_color';
-  var webAppHeaderColorKey = 'bg_color';
-  var webAppHeaderColor = null;
+  var webAppInitData = '';
+  var webAppInitDataUnsafe = {};
+  var themeParams = {};
+  var webAppVersion = initParams.tgWebAppVersion || '6.0';
 
   if (initParams.tgWebAppData && initParams.tgWebAppData.length) {
     webAppInitData = initParams.tgWebAppData;
@@ -255,81 +141,59 @@
     for (var key in webAppInitDataUnsafe) {
       var val = webAppInitDataUnsafe[key];
       try {
-        if (val.substr(0, 1) == '{' && val.substr(-1) == '}' ||
-            val.substr(0, 1) == '[' && val.substr(-1) == ']') {
+        if (val && (val.charAt(0) === '{' || val.charAt(0) === '[')) {
           webAppInitDataUnsafe[key] = JSON.parse(val);
         }
       } catch (e) {}
     }
   }
-  var stored_theme_params = Utils.sessionStorageGet('themeParams');
-  if (initParams.tgWebAppThemeParams && initParams.tgWebAppThemeParams.length) {
-    try {
-      var theme_params = JSON.parse(initParams.tgWebAppThemeParams);
-      if (theme_params) setThemeParams(theme_params);
-    } catch (e) {}
-  }
-  if (stored_theme_params) setThemeParams(stored_theme_params);
 
-  if (initParams.tgWebAppVersion) webAppVersion = initParams.tgWebAppVersion;
-  if (initParams.tgWebAppPlatform) webAppPlatform = initParams.tgWebAppPlatform;
-
-  function onThemeChanged(eventType, eventData) {
-    if (eventData.theme_params) {
-      setThemeParams(eventData.theme_params);
-      updateHeaderColor();
-      updateBackgroundColor();
-      receiveWebViewEvent('themeChanged');
+  function setThemeParams(params) {
+    if (!params) return;
+    for (var key in params) {
+      themeParams[key] = params[key];
+      document.documentElement.style.setProperty('--tg-theme-' + key.replace(/_/g, '-'), params[key]);
     }
+    Utils.sessionStorageSet('themeParams', themeParams);
   }
 
-  function linkHandler(e) {
-    if (e.metaKey || e.ctrlKey) return;
-    var el = e.target;
-    while (el.tagName != 'A' && el.parentNode) {
-      el = el.parentNode;
-    }
-    if (el.tagName == 'A' &&
-        el.target != '_blank' &&
-        (el.protocol == 'http:' || el.protocol == 'https:') &&
-        isTmeHostname(el.hostname)) {
-      WebApp.openTelegramLink(el.href);
-      e.preventDefault();
-    }
+  if (initParams.tgWebAppThemeParams) {
+    try { setThemeParams(JSON.parse(initParams.tgWebAppThemeParams)); } catch (e) {}
   }
+  var storedTheme = Utils.sessionStorageGet('themeParams');
+  if (storedTheme) setThemeParams(storedTheme);
 
   function isTmeHostname(hostname) {
-    hostname = hostname.toString().toLowerCase();
-    return hostname == 't.me' || hostname == 'telegram.me';
+    hostname = hostname.toLowerCase();
+    return hostname === 't.me' || hostname === 'telegram.me';
   }
 
-  function receiveWebViewEvent(eventType) {
-    var args = Array.prototype.slice.call(arguments);
-    eventType = args.shift();
-    WebView.callEventCallbacks('webview:' + eventType, function(callback) {
-      callback.apply(WebApp, args);
-    });
-  }
-
-  function onWebViewEvent(eventType, callback) {
-    WebView.onEvent('webview:' + eventType, callback);
-  }
-
-  function offWebViewEvent(eventType, callback) {
-    WebView.offEvent('webview:' + eventType, callback);
-  }
-
-  function setCssProperty(name, value) {
-    var root = document.documentElement;
-    if (root && root.style && root.style.setProperty) {
-      root.style.setProperty('--tg-' + name, value);
+  var WebApp = {
+    initData: webAppInitData,
+    initDataUnsafe: webAppInitDataUnsafe,
+    version: webAppVersion,
+    themeParams: themeParams,
+    ready: function () { WebView.postEvent('web_app_ready'); },
+    expand: function () { WebView.postEvent('web_app_expand'); },
+    close: function () { WebView.postEvent('web_app_close'); },
+    openTelegramLink: function (url, options) {
+      var a = document.createElement('a');
+      a.href = url;
+      if (!isTmeHostname(a.hostname)) return;
+      var path_full = a.pathname + a.search;
+      var req_params = { path_full: path_full };
+      if (options && options.force_request) req_params.force_request = true;
+      WebView.postEvent('web_app_open_tg_link', false, req_params);
+    },
+    openLink: function (url) {
+      WebView.postEvent('web_app_open_link', false, { url: url });
     }
-  }
+  };
 
-  function setThemeParams(theme_params) {
-    if (theme_params.bg_color == '#1c1c1d' &&
-        theme_params.bg_color == theme_params.secondary_bg_color) {
-      theme_params.secondary_bg_color = '#2c2c2e';
-    }
-    var color;
-    for (var key in theme_params) {
+  window.Telegram.WebApp = WebApp;
+  WebView.onEvent('theme_changed', function (type, data) {
+    if (data && data.theme_params) setThemeParams(data.theme_params);
+  });
+  WebView.postEvent('web_app_request_theme');
+  WebView.postEvent('web_app_request_viewport');
+})();
