@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Переход к материалу</title>
-    <script src="https://telegram.org"></script>
     <style>
         :root {
             --bg: var(--tg-theme-bg-color, #ffffff);
@@ -93,7 +92,6 @@
 </head>
 <body>
     <div class="container">
-        <!-- Блок рекламного баннера -->
         <div class="ad-box">
             <div class="ad-label">Сотрудничество</div>
             <a href="#" id="adLink" class="ad-banner">
@@ -115,40 +113,56 @@
     </div>
 
     <script>
-        const tg = window.Telegram.WebApp;
-        tg.ready();
-        tg.expand();
+        const TG_BASE = 'https://' + 't.me/';
 
         const CONFIG = {
-            inviteUrl: 'https://t.me',
+            inviteUrl: TG_BASE + '+tE6_fTxKkNNhNzMy',
             privateChatId: '3722007756',
             defaultPostId: '2511',
-            contactUrl: 'https://t.me',
-            adTargetUrl: 'https://t.me'
+            contactUrl: TG_BASE + 'HBrxQbPK',
+            adTargetUrl: TG_BASE + 'HBrxQbPK'
         };
 
-        const urlParams = new URLSearchParams(window.location.search);
-        const postId = tg.initDataUnsafe?.start_param || urlParams.get('startapp') || urlParams.get('post') || CONFIG.defaultPostId;
-        const targetBookUrl = `https://t.me{CONFIG.privateChatId}/${postId}`;
-
-        function openTg(url) {
-            if (tg.initData) {
-                tg.openTelegramLink(url);
-            } else {
-                window.location.href = url;
+        function initApp() {
+            const tg = window.Telegram ? window.Telegram.WebApp : null;
+            if (tg) {
+                tg.ready();
+                tg.expand();
             }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const postId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param)
+                || urlParams.get('startapp')
+                || urlParams.get('post')
+                || CONFIG.defaultPostId;
+
+            const targetBookUrl = TG_BASE + 'c/' + CONFIG.privateChatId + '/' + postId;
+
+            function openTg(url) {
+                if (tg && tg.initData) {
+                    tg.openTelegramLink(url);
+                } else {
+                    window.location.href = url;
+                }
+            }
+
+            document.getElementById('joinBtn').addEventListener('click', () => openTg(CONFIG.inviteUrl));
+            document.getElementById('listenBtn').addEventListener('click', () => openTg(targetBookUrl));
+            document.getElementById('contactLink').addEventListener('click', (e) => {
+                e.preventDefault();
+                openTg(CONFIG.contactUrl);
+            });
+            document.getElementById('adLink').addEventListener('click', (e) => {
+                e.preventDefault();
+                openTg(CONFIG.adTargetUrl);
+            });
         }
 
-        document.getElementById('joinBtn').addEventListener('click', () => openTg(CONFIG.inviteUrl));
-        document.getElementById('listenBtn').addEventListener('click', () => openTg(targetBookUrl));
-        document.getElementById('contactLink').addEventListener('click', (e) => {
-            e.preventDefault();
-            openTg(CONFIG.contactUrl);
-        });
-        document.getElementById('adLink').addEventListener('click', (e) => {
-            e.preventDefault();
-            openTg(CONFIG.adTargetUrl);
-        });
+        const script = document.createElement('script');
+        script.src = 'https://' + 'telegram.org/js/telegram-web-app.js';
+        script.onload = initApp;
+        script.onerror = initApp;
+        document.head.appendChild(script);
     </script>
 </body>
 </html>
