@@ -1,1 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Переход к материалу</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f3f4f6;
+      color: #1f2937;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .container {
+      max-width: 460px;
+      width: 100%;
+      margin: auto;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+    .ad-box {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 20px;
+      background: #fafafa;
+      text-align: left;
+    }
+    .ad-label {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-bottom: 8px;
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .ad-img {
+      width: 100%;
+      border-radius: 8px;
+      display: block;
+      margin-bottom: 10px;
+    }
+    .ad-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 6px;
+    }
+    .ad-text {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #374151;
+      margin-bottom: 12px;
+    }
+    .ad-btn {
+      display: block;
+      text-align: center;
+      background: #e5e7eb;
+      color: #111827;
+      text-decoration: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .step-hint {
+      font-size: 13px;
+      color: #6b7280;
+      margin-bottom: 12px;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      transition: opacity 0.2s;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-join {
+      background-color: #eef2ff;
+      color: #2563eb;
+      border: 1px solid #bfdbfe;
+    }
+    .btn-listen {
+      background-color: #2563eb;
+      color: #ffffff;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+    .footer a { color: #6b7280; text-decoration: underline; }
 
+    /* Автоматическая тёмная тема под ночной режим Telegram */
+    @media (prefers-color-scheme: dark) {
+      body { background-color: #111827; color: #f3f4f6; }
+      .container { background: #1f2937; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3); }
+      .ad-box { background: #111827; border-color: #374151; }
+      .ad-title { color: #f9fafb; }
+      .ad-text { color: #d1d5db; }
+      .ad-btn { background: #374151; color: #f9fafb; }
+      .step-hint { color: #9ca3af; }
+      .btn-join { background-color: #1e3a8a; color: #93c5fd; border-color: #1d4ed8; }
+      .btn-listen { background-color: #3b82f6; color: #ffffff; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- РЕКЛАМНЫЙ БЛОК / ЗАГЛУШКА ДЛЯ РЕКЛАМОДАТЕЛЕЙ -->
+    <div class="ad-box" id="ad-container">
+      <span class="ad-label" id="ad-label">Сотрудничество</span>
+      <a href="#" id="ad-link-img" target="_blank" rel="noopener">
+        <img src="" alt="" class="ad-img" id="ad-img">
+      </a>
+      <div class="ad-title" id="ad-title"></div>
+      <p class="ad-text" id="ad-text"></p>
+      <a href="#" id="ad-link-btn" class="ad-btn" target="_blank" rel="noopener">Разместить рекламу</a>
+    </div>
+
+    <!-- КНОПКИ ПЕРЕХОДА В TELEGRAM -->
+    <p class="step-hint">Если вы заходите впервые — сначала нажмите первую кнопку (заявка одобряется за 1 секунду):</p>
+    <a href="#" id="btn-join" class="btn btn-join">1. Вступить в закрытую группу</a>
+    <a href="#" id="btn-listen" class="btn btn-listen">2. Слушать книгу</a>
+
+    <!-- НИЖНЯЯ ССЫЛКА ДЛЯ РЕКЛАМОДАТЕЛЕЙ -->
+    <div class="footer">
+      Размещение баннера на этой странице (300–400 переходов в сутки): <a href="#" id="contact-link">написать</a>
+    </div>
+  </div>
+
+  <script>
+    // ================= НАСТРОЙКИ =================
+    const CONFIG = {
+      inviteUrl: "https://t.me/+tE6_fTxKkNNhNzMy",
+      privateChatId: "3722007756",
+      contactUrl: "https://t.me/HBrxQbPK",
+      ad: {
+        label: "Сотрудничество",
+        imageUrl: "", // Когда появится баннер, загрузите картинку в репозиторий и впишите сюда имя файла (например: "banner.jpg")
+        title: "Место для вашего проекта",
+        text: "Аудитория: 300–400 живых читателей фантастики и аудиокниг в сутки. Формат: баннер (картинка + текст + ссылка) на 24 часа, неделю или месяц.",
+        buttonText: "Разместить рекламу",
+        targetUrl: "https://t.me/HBrxQbPK "
+      }
+    };
+    // =============================================
+
+    document.getElementById("ad-label").textContent = CONFIG.ad.label;
+    document.getElementById("ad-title").textContent = CONFIG.ad.title;
+    document.getElementById("ad-text").textContent = CONFIG.ad.text;
+    document.getElementById("ad-link-btn").textContent = CONFIG.ad.buttonText;
+    document.getElementById("ad-link-btn").href = CONFIG.ad.targetUrl;
+    document.getElementById("ad-link-img").href = CONFIG.ad.targetUrl;
+
+    const imgEl = document.getElementById("ad-img");
+    if (CONFIG.ad.imageUrl) {
+      imgEl.src = CONFIG.ad.imageUrl;
+    } else {
+      imgEl.style.display = "none";
+    }
+
+    document.getElementById("btn-join").href = CONFIG.inviteUrl;
+    document.getElementById("contact-link").href = CONFIG.contactUrl;
+
+    const params = new URLSearchParams(window.location.search);
+    const postId = params.get("p");
+
+    const listenBtn = document.getElementById("btn-listen");
+    if (postId) {
+      listenBtn.href = "https://t.me" + "/c/" + CONFIG.privateChatId + "/" + postId;
+    } else {
+      listenBtn.href = CONFIG.inviteUrl;
+    }
+  </script>
+</body>
+</html>
