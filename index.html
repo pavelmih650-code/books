@@ -1,1 +1,143 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Переход к аудиокниге</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #222;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+        h1 {
+            font-size: 20px;
+            margin: 0 0 10px 0;
+        }
+        p.subtitle {
+            font-size: 14px;
+            color: #666;
+            margin: 0 0 20px 0;
+            line-height: 1.4;
+        }
+        .ad-box {
+            background: #f9f9fb;
+            border: 1px dashed #ccc;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 24px;
+            text-align: left;
+            font-size: 14px;
+        }
+        .ad-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            display: block;
+        }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            box-sizing: border-box;
+            margin-bottom: 12px;
+            transition: opacity 0.2s;
+        }
+        .btn:active {
+            opacity: 0.8;
+        }
+        .btn-primary {
+            background-color: #2481cc;
+            color: #ffffff;
+        }
+        .btn-secondary {
+            background-color: #e8f2fa;
+            color: #2481cc;
+        }
+        .fallback {
+            margin-top: 16px;
+            font-size: 12px;
+            color: #888;
+        }
+        .fallback a {
+            color: #2481cc;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>🎧 Аудиокнига в архиве</h1>
+    <p class="subtitle">Если вы уже подписаны на закрытый канал — жмите первую кнопку. Если заходите впервые — сначала подайте заявку.</p>
+
+    <!-- БЛОК РЕКЛАМЫ (сюда вставляется текст, баннер и erid) -->
+    <div class="ad-box" id="ad-container">
+        <span class="ad-label">Реклама • erid: 2VtzqvXXXXX</span>
+        <div>
+            <strong>Здесь будет текст или баннер вашего рекламодателя</strong><br>
+            Краткое описание предложения и <a href="https://example.com" target="_blank">ссылка на сайт</a>.
+        </div>
+    </div>
+
+    <!-- КНОПКИ ПЕРЕХОДА В TELEGRAM -->
+    <a id="btn-listen" href="#" class="btn btn-primary">▶️ Слушать книгу</a>
+    <a id="btn-join" href="#" class="btn btn-secondary">🔐 Вступить в архив</a>
+
+    <!-- Запасная веб-ссылка для тех, кто открыл с ПК без приложения -->
+    <div class="fallback">
+        Не открывается кнопка? <a id="web-fallback" href="#">Открыть через браузер</a>
+    </div>
+</div>
+
+<script>
+    // ================= НАСТРОЙКИ =================
+    const CHANNEL_ID = "3722007756";
+    const INVITE_CODE = "tE6_fTxKkNNhNzMy";
+    // =============================================
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const postId = urlParams.get('post');
+
+    const btnListen = document.getElementById('btn-listen');
+    const btnJoin = document.getElementById('btn-join');
+    const webFallback = document.getElementById('web-fallback');
+    const tgBase = "https://" + "t.me/";
+
+    btnJoin.href = `tg://join?invite=${INVITE_CODE}`;
+
+    if (postId) {
+        btnListen.href = `tg://privatepost?channel=${CHANNEL_ID}&post=${postId}`;
+        webFallback.href = `${tgBase}c/${CHANNEL_ID}/${postId}`;
+    } else {
+        btnListen.href = `tg://privatepost?channel=${CHANNEL_ID}&post=1`;
+        webFallback.href = `${tgBase}+${INVITE_CODE}`;
+    }
+</script>
+
+
+
+</body>
+</html>
