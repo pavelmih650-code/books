@@ -36,7 +36,6 @@
             margin: 0 0 18px 0;
             line-height: 1.4;
         }
-        /* Стиль для блоков активной рекламы заказчиков */
         .ad-slot {
             background: #ffffff;
             border: 1px solid #e0e4e8;
@@ -56,7 +55,6 @@
             margin-bottom: 6px;
             display: block;
         }
-        /* Постоянный блок с вашим предложением для новых клиентов */
         .promo-box {
             background: #f4f8fc;
             border: 1px dashed #b8d4ee;
@@ -68,7 +66,6 @@
             line-height: 1.45;
             color: #333;
         }
-        /* Кнопки перехода в Telegram */
         .btn {
             display: block;
             width: 100%;
@@ -101,6 +98,24 @@
             color: #2481cc;
             text-decoration: underline;
         }
+        .stats-badge {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #f0f0f5;
+            font-size: 12px;
+            color: #777;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+        }
+        .stats-badge span.count-num {
+            background: #eef4fa;
+            color: #2481cc;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
     </style>
 </head>
 <body>
@@ -109,22 +124,15 @@
     <h1>🎧 Аудиокнига в архиве</h1>
     <p class="subtitle">Если вы уже подписаны на закрытый канал — жмите первую кнопку. Если заходите впервые — сначала подайте заявку.</p>
 
-    <!-- ========================================================== -->
-    <!-- БЛОК РЕКЛАМЫ №1 (дублируйте этот блок для новых клиентов) -->
-    <!-- ========================================================== -->
     <div class="ad-slot">
         <span class="ad-label">Реклама</span>
         <div>
             <strong>Место для рекламы вашего проекта или канала</strong><br>
             Здесь размещается текст объявления, акция или рекомендация с прямой ссылкой.<br>
-            <a href="tg://resolve?domain=HBrxQbPK" style="color: #2481cc; font-weight: 600;">Перейти →</a>
+            <a href="tg://resolve?domain=HBrxQbPK" data-goatcounter-click="ad-slot-1" style="color: #2481cc; font-weight: 600;">Перейти →</a>
         </div>
     </div>
-    <!-- Конец блока рекламы №1 -->
 
-    <!-- ========================================================== -->
-    <!-- ПОСТОЯННЫЙ БЛОК (приглашение для новых рекламодателей)     -->
-    <!-- ========================================================== -->
     <div class="promo-box">
         <span class="ad-label" style="color: #2481cc;">Сотрудничество • Внешний сайт</span>
         <div>
@@ -132,25 +140,25 @@
             С 2027 года реклама внутри Telegram под запретом, но эта страница работает на внешнем сайте вне мессенджера.<br><br>
             ✅ <strong>Без ограничений Telegram:</strong> размещение на независимой веб-странице.<br>
             ✅ <strong>Целевой трафик:</strong> все читатели канала переходят через эту страницу к аудиокнигам.<br><br>
-            👉 По вопросам размещения пишите: <a href="tg://resolve?domain=HBrxQbPK" style="color: #2481cc; font-weight: 600;">@HBrxQbPK</a>
+            👉 По вопросам размещения пишите: <a href="tg://resolve?domain=HBrxQbPK" data-goatcounter-click="promo-contact" style="color: #2481cc; font-weight: 600;">@HBrxQbPK</a>
         </div>
     </div>
 
-    <!-- КНОПКИ ПЕРЕХОДА В TELEGRAM -->
-    <a id="btn-listen" href="#" class="btn btn-primary">▶️ Слушать книгу</a>
-    <a id="btn-join" href="#" class="btn btn-secondary">🔐 Вступить в архив</a>
+    <a id="btn-listen" href="#" class="btn btn-primary" data-goatcounter-click="click-listen">▶️ Слушать книгу</a>
+    <a id="btn-join" href="#" class="btn btn-secondary" data-goatcounter-click="click-join">🔐 Вступить в архив</a>
 
-    <!-- Запасная веб-ссылка для тех, кто открыл с ПК без приложения -->
     <div class="fallback">
-        Не открывается кнопка? <a id="web-fallback" href="#">Открыть через браузер</a>
+        Не открывается кнопка? <a id="web-fallback" href="#" data-goatcounter-click="click-fallback">Открыть через браузер</a>
+    </div>
+
+    <div class="stats-badge">
+        📊 Переходов к книгам: <span id="gc-total-views" class="count-num">...</span>
     </div>
 </div>
 
 <script>
-    // ================= НАСТРОЙКИ =================
     const CHANNEL_ID = "3722007756";
     const INVITE_CODE = "tE6_fTxKkNNhNzMy";
-    // =============================================
 
     const urlParams = new URLSearchParams(window.location.search);
     const postId = urlParams.get('post');
@@ -169,7 +177,24 @@
         btnListen.href = `tg://privatepost?channel=${CHANNEL_ID}&post=1`;
         webFallback.href = `${tgBase}+${INVITE_CODE}`;
     }
-</script>
 
+    const gcHost = "pavelbooks.goatcounter.com";
+    const apiPath = "https://" + gcHost + "/counter/TOTAL.json";
+
+    fetch(apiPath)
+        .then(r => r.json())
+        .then(d => {
+            document.getElementById('gc-total-views').textContent = d.count;
+        })
+        .catch(() => {
+            document.getElementById('gc-total-views').textContent = '1+';
+        });
+
+    const gcScript = document.createElement('script');
+    gcScript.setAttribute('data-goatcounter', 'https://' + gcHost + '/count');
+    gcScript.async = true;
+    gcScript.src = 'https://' + 'gc.zgo.at/count.js';
+    document.body.appendChild(gcScript);
+</script>
 </body>
 </html>
