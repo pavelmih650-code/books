@@ -1,1 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор ссылок на книги</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #222;
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 20px;
+            max-width: 440px;
+            width: 100%;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+        h1 {
+            font-size: 20px;
+            margin: 0 0 6px 0;
+            text-align: center;
+        }
+        p.subtitle {
+            font-size: 13px;
+            color: #666;
+            margin: 0 0 18px 0;
+            text-align: center;
+            line-height: 1.4;
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #333;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #d0d7de;
+            border-radius: 10px;
+            font-size: 15px;
+            box-sizing: border-box;
+            margin-bottom: 14px;
+            outline: none;
+        }
+        input[type="text"]:focus {
+            border-color: #2481cc;
+        }
+        .result-box {
+            background: #f4f8fc;
+            border: 1px solid #b8d4ee;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
+            display: none;
+        }
+        .result-url {
+            font-family: monospace;
+            font-size: 14px;
+            color: #111;
+            word-break: break-all;
+            background: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #e0e4e8;
+            margin-bottom: 10px;
+        }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 13px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            box-sizing: border-box;
+            transition: opacity 0.2s;
+            margin-bottom: 8px;
+        }
+        .btn:active {
+            opacity: 0.8;
+        }
+        .btn-primary {
+            background-color: #2481cc;
+            color: #ffffff;
+        }
+        .btn-secondary {
+            background-color: #e8f2fa;
+            color: #2481cc;
+            text-decoration: none;
+        }
+        .btn-clear {
+            background-color: #f0f0f5;
+            color: #555;
+            font-size: 13px;
+            padding: 10px;
+        }
+        .status {
+            text-align: center;
+            font-size: 13px;
+            color: #2e7d32;
+            font-weight: 600;
+            min-height: 18px;
+            margin-top: 4px;
+        }
+        .error {
+            color: #d32f2f;
+            font-size: 13px;
+            margin-bottom: 12px;
+            display: none;
+        }
+        .history {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #eee;
+            font-size: 12px;
+            color: #666;
+        }
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px dashed #eee;
+        }
+        .history-item button {
+            background: #eef4fa;
+            border: none;
+            color: #2481cc;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>🛠 Генератор ссылок</h1>
+    <p class="subtitle">Вставьте ссылку на пост из закрытого канала (или просто его номер), чтобы получить ссылку для читателей.</p>
+
+    <label for="tg-input">Ссылка на пост из Telegram или номер:</label>
+    <input type="text" id="tg-input" placeholder="Например: .../c/3722007756/2515 или 2515" autocomplete="off">
+    
+    <div id="error-msg" class="error">Не удалось найти номер поста. Проверьте ссылку.</div>
+
+    <div id="result-box" class="result-box">
+        <div style="font-size: 12px; color: #555; margin-bottom: 6px;">Готовая ссылка для публикации:</div>
+        <div id="result-url" class="result-url"></div>
+        
+        <button id="btn-copy" class="btn btn-primary">📋 Скопировать ссылку</button>
+        <a id="btn-test" href="#" target="_blank" class="btn btn-secondary">👁 Проверить как откроется</a>
+        <div id="copy-status" class="status"></div>
+    </div>
+
+    <button id="btn-clear" class="btn btn-clear">Очистить поле</button>
+
+    <div id="history-block" class="history" style="display: none;">
+        <div style="font-weight: 600; margin-bottom: 6px;">Последние созданные ссылки:</div>
+        <div id="history-list"></div>
+    </div>
+</div>
+
+<script>
+    // Базовый адрес вашей основной страницы
+    const SITE_HOST = "pavelmih650-code.github.io";
+    const BASE_URL = "https://" + SITE_HOST + "/books/?post=";
+
+    const input = document.getElementById('tg-input');
+    const resultBox = document.getElementById('result-box');
+    const resultUrl = document.getElementById('result-url');
+    const errorMsg = document.getElementById('error-msg');
+    const btnCopy = document.getElementById('btn-copy');
+    const btnTest = document.getElementById('btn-test');
+    const btnClear = document.getElementById('btn-clear');
+    const copyStatus = document.getElementById('copy-status');
+    const historyBlock = document.getElementById('history-block');
+    const historyList = document.getElementById('history-list');
+
+    let currentFinalUrl = "";
+
+    // Извлечение номера поста при вводе или вставке
+    input.addEventListener('input', () => {
+        const val = input.value.trim();
+        copyStatus.textContent = "";
+
+        if (!val) {
+            resultBox.style.display = 'none';
+            errorMsg.style.display = 'none';
+            return;
+        }
+
+        // Ищем последнее число в строке (работает и для полной ссылки t.me/c/ID/2515, и для простого числа 2515)
+        const match = val.match(/(\d+)\s*$/);
+
+        if (match && match[1]) {
+            const postId = match[1];
+            currentFinalUrl = BASE_URL + postId;
+
+            resultUrl.textContent = currentFinalUrl;
+            btnTest.href = currentFinalUrl;
+            resultBox.style.display = 'block';
+            errorMsg.style.display = 'none';
+        } else {
+            resultBox.style.display = 'none';
+            errorMsg.style.display = 'block';
+        }
+    });
+
+    // Копирование в буфер обмена и сохранение в историю
+    btnCopy.addEventListener('click', () => {
+        if (!currentFinalUrl) return;
+
+        navigator.clipboard.writeText(currentFinalUrl).then(() => {
+            copyStatus.textContent = "✅ Скопировано в буфер обмена!";
+            saveToHistory(currentFinalUrl);
+        }).catch(() => {
+            copyStatus.textContent = "⚠️ Выделите и скопируйте ссылку вручную";
+        });
+    });
+
+    // Кнопка очистки
+    btnClear.addEventListener('click', () => {
+        input.value = "";
+        resultBox.style.display = 'none';
+        errorMsg.style.display = 'none';
+        copyStatus.textContent = "";
+        input.focus();
+    });
+
+    // Локальная история последних 5 ссылок в браузере
+    function saveToHistory(url) {
+        let items = JSON.parse(localStorage.getItem('book_links_history') || '[]');
+        items = items.filter(item => item !== url);
+        items.unshift(url);
+        if (items.length > 5) items.pop();
+        localStorage.setItem('book_links_history', JSON.stringify(items));
+        renderHistory();
+    }
+
+    function renderHistory() {
+        const items = JSON.parse(localStorage.getItem('book_links_history') || '[]');
+        if (items.length === 0) return;
+
+        historyBlock.style.display = 'block';
+        historyList.innerHTML = '';
+
+        items.forEach(url => {
+            const postNum = url.split('=')[1];
+            const row = document.createElement('div');
+            row.className = 'history-item';
+            row.innerHTML = `<span>Пост <strong>#${postNum}</strong></span>`;
+            
+            const copyBtn = document.createElement('button');
+            copyBtn.textContent = 'Копировать';
+            copyBtn.onclick = () => {
+                navigator.clipboard.writeText(url);
+                copyStatus.textContent = `✅ Ссылка для #${postNum} скопирована!`;
+            };
+            
+            row.appendChild(copyBtn);
+            historyList.appendChild(row);
+        });
+    }
+
+    renderHistory();
+</script>
+</body>
+</html>
 
